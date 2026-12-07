@@ -6,7 +6,11 @@
       "merge_output_format": "mp4",
       "outtmpl": "<tmp>/job1/video.mp4",
       "quiet": true,
-      "noplaylist": true
+      "noplaylist": true,
+      "allowed_extractors": [
+        "youtube",
+        "youtube:.*"
+      ]
     }
   ],
   [

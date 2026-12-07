@@ -73,6 +73,11 @@ def test_unfinished_job_is_409_and_bad_index_404(client: TestClient) -> None:
         "file:///etc/passwd",
         "https://youtube.com.evil.com/watch?v=x",
         "http://169.254.169.254/latest/meta-data",
+        "https://evil.com\\@youtube.com/watch?v=x",
+        "https://user@youtube.com/watch?v=x",
+        "https://youtube.com:8080/watch?v=x",
+        "https://youtube.com/watch?v=x\nHost: evil.com",
+        "https://youtube.com:abc/",
         "",
     ],
 )

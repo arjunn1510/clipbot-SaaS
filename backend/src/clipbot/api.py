@@ -44,10 +44,20 @@ class ReelRequest(BaseModel):
         value = value.strip()
         if "://" not in value:  # the frontend accepts "youtube.com/watch?v=..." without a scheme
             value = f"https://{value}"
-        parts = urlsplit(value)
-        if parts.scheme not in ("http", "https") or (parts.hostname or "") not in ALLOWED_HOSTS:
+        # Backslashes, userinfo and ports are where URL parsers disagree on the real host.
+        if "\\" in value or any(c.isspace() or not c.isprintable() for c in value):
             raise ValueError("Only YouTube URLs are supported")
-        return value
+        parts = urlsplit(value)
+        if (
+            parts.scheme not in ("http", "https")
+            or (parts.hostname or "") not in ALLOWED_HOSTS
+            or parts.username is not None
+            or parts.port is not None
+        ):
+            raise ValueError("Only YouTube URLs are supported")
+        # Rebuilt from the parsed parts, so yt-dlp gets exactly the URL that was checked.
+        query = f"?{parts.query}" if parts.query else ""
+        return f"https://{parts.hostname}{parts.path}{query}"
 
 
 def _new_job() -> dict[str, Any]:

@@ -10,13 +10,15 @@ logger = logging.getLogger(__name__)
 
 
 def download_video(url: str, output_path: Path) -> Path:
-    """Download a single video (no playlists) as MP4 to output_path."""
+    """Download a single YouTube video (no playlists) as MP4 to output_path."""
     options = {
         "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/mp4",
         "merge_output_format": "mp4",
         "outtmpl": str(output_path),
         "quiet": True,
         "noplaylist": True,
+        # Only YouTube extractors; never the generic one that fetches arbitrary URLs.
+        "allowed_extractors": ["youtube", "youtube:.*"],
     }
     try:
         with yt_dlp.YoutubeDL(options) as ydl:  # type: ignore[arg-type]  # yt-dlp's TypedDict is private
