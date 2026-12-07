@@ -1,24 +1,46 @@
-# Environment
+# Secrets
 .env
-backend/.env
+.env.*
+!.env.example
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
 
 # Node
 node_modules/
 .next/
 
-# Media files
+# Media and model weights
 *.mp4
+*.mov
+*.mkv
+*.webm
 *.mp3
+*.m4a
 *.wav
 *.zip
+*.pt
+*.pth
+*.bin
+*.onnx
+*.safetensors
 
-# Assets/output folders
+# Pipeline output (job folders and background music live here)
 backend/assets/
 downloads/
 outputs/
 temp/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
