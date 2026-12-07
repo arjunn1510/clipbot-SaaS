@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 type Props = {
   progress: number;
@@ -24,9 +24,11 @@ export default function ProgressTracker({
   progress,
   currentStage,
 }: Props) {
-  const [startTime] = useState(Date.now());
+  const [startTime] = useState(() => Date.now());
   const [eta, setEta] = useState<number | null>(null);
 
+  // The ETA needs the wall clock, which may not be read during render, so it is set from an effect.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (progress > 0 && progress < 100) {
       const elapsed = (Date.now() - startTime) / 1000;
@@ -37,6 +39,7 @@ export default function ProgressTracker({
       setEta(0);
     }
   }, [progress, startTime]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const formatETA = (seconds: number) => {
     if (seconds < 60) return `${seconds}s`;

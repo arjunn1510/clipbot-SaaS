@@ -3,7 +3,7 @@
 import Navbar from "@/components/navbar";
 import HeroBackground from "@/components/HeroBackground";
 import FeatureCard from "@/components/FeatureCard";
-import UploadSection, { UploadResult } from "@/components/UploadSection";
+import UploadSection from "@/components/UploadSection";
 import { motion, Variants } from "framer-motion";
 
 // Typed animation variants
@@ -41,11 +41,6 @@ const fadeUpDelay = (delay: number): Variants => ({
 });
 
 export default function Dashboard() {
-    const handleUploadResult = (result: UploadResult) => {
-        // Hook into your API here
-        console.log("Clipbot result →", result);
-    };
-
     return (
         <div className="min-h-screen bg-[#08080f] text-white overflow-x-hidden">
             <Navbar />
@@ -307,7 +302,7 @@ export default function Dashboard() {
             </section>
 
             {/* ── UPLOAD SECTION ────────────────────────── */}
-            <UploadSection onGenerate={handleUploadResult} />
+            <UploadSection />
 
             {/* ── FOOTER ────────────────────────────────── */}
             <footer className="border-t border-white/5 py-12 px-6">

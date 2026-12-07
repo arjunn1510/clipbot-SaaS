@@ -1,0 +1,54 @@
+[project]
+name = "clipbot"
+version = "0.1.0"
+description = "Turns football match videos into vertical goal reels with AI commentary."
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "edge-tts>=7.2.7",
+    "fastapi>=0.133.0",
+    "google-genai>=1.62.0",
+    "openai-whisper>=20250625",
+    "pydantic-settings>=2.16.4",
+    "torch>=2.10",
+    "uvicorn>=0.41.0",
+    "yt-dlp>=2026.2.4",
+]
+
+[project.scripts]
+clipbot = "clipbot.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+# Linux gets CPU-only PyTorch (~200 MB instead of several GB of CUDA libraries).
+# For an NVIDIA GPU on Linux, delete these two tables and run `uv lock`.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify, print statements
+select = ["E", "F", "I", "B", "UP", "SIM", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/clipbot/cli.py" = ["T201"]  # printing result paths is the CLI's output
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

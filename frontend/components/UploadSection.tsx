@@ -4,6 +4,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import ProgressTracker from "@/components/ProgressTracker";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+
 export default function UploadSection() {
   const [ytUrl, setYtUrl] = useState("");
   const [ytError, setYtError] = useState("");
@@ -31,7 +33,8 @@ export default function UploadSection() {
   // ────────────────────────────────────────────────
   const pollStatus = async (id: string) => {
     try {
-      const res = await fetch(`http://127.0.0.1:8000/status/${id}`);
+      const res = await fetch(`${API_URL}/status/${id}`);
+      if (!res.ok) throw new Error(`status ${res.status}`);
       const data = await res.json();
 
       setJobData({
@@ -72,7 +75,7 @@ export default function UploadSection() {
     setJobData(null);
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/create-reel", {
+      const response = await fetch(`${API_URL}/create-reel`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -88,9 +91,9 @@ export default function UploadSection() {
 
       setJobId(data.job_id);
       pollStatus(data.job_id);
-    } catch (err: any) {
+    } catch (err) {
       setGenerating(false);
-      setError(err.message);
+      setError(err instanceof Error ? err.message : "Something went wrong.");
     }
   };
 
@@ -157,7 +160,7 @@ export default function UploadSection() {
             <>
               <button
                 onClick={() =>
-                  (window.location.href = `http://127.0.0.1:8000/download-all/${jobId}`)
+                  (window.location.href = `${API_URL}/download-all/${jobId}`)
                 }
                 className="w-full bg-emerald-600 hover:bg-emerald-500 py-5 rounded-2xl font-semibold"
               >

@@ -1,0 +1,26 @@
+[
+  {
+    "rank": 1,
+    "start": 159.94,
+    "end": 160.94,
+    "event_type": "goal",
+    "score": 6,
+    "context": "Goes to goal."
+  },
+  {
+    "rank": 2,
+    "start": 381.94,
+    "end": 384.94,
+    "event_type": "goal",
+    "score": 6,
+    "context": "Barcelona leading V-rail by two goals to nil."
+  },
+  {
+    "rank": 3,
+    "start": 649.8,
+    "end": 650.8,
+    "event_type": "goal",
+    "score": 6,
+    "context": "Yeah, it's a goal."
+  }
+]
