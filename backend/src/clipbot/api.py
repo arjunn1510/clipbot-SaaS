@@ -23,9 +23,8 @@ app = FastAPI(title="ClipBot API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 # shortcut: in-memory, so jobs vanish on restart and need one worker; move to Redis/DB to scale.
@@ -131,7 +130,10 @@ def download_all_reels(job_id: str) -> FileResponse:
         raise HTTPException(status_code=404, detail="No reels found")
 
     zip_path = Path(files[0]).parent / "all_reels.zip"
-    with zipfile.ZipFile(zip_path, "w") as zf:
-        for file in files:
-            zf.write(file, Path(file).name)
+    if not zip_path.exists():  # a finished job's reels never change, so build the zip once
+        tmp_path = zip_path.with_name(f"{uuid.uuid4().hex}.zip.tmp")
+        with zipfile.ZipFile(tmp_path, "w") as zf:
+            for file in files:
+                zf.write(file, Path(file).name)
+        tmp_path.replace(zip_path)  # atomic, so a concurrent request never sees half a zip
     return FileResponse(zip_path, media_type="application/zip", filename="reels.zip")

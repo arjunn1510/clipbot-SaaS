@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from clipbot.config import Settings
-from clipbot.pipeline import clip_window, commentary_delay_ms
+from clipbot.pipeline import clip_window, commentary_delay_ms, reel_step_progress
 
 
 def test_defaults_match_original_constants() -> None:
@@ -46,3 +46,11 @@ def test_clip_window_pads_and_clamps_at_zero() -> None:
 
 def test_commentary_delay() -> None:
     assert commentary_delay_ms(Settings(_env_file=None)) == 22_000  # type: ignore[call-arg]
+
+
+def test_reel_progress_spreads_over_band() -> None:
+    assert reel_step_progress(0, 1, 0) == 60
+    assert reel_step_progress(0, 1, 3) == 86
+    values = [reel_step_progress(i, 3, step) for i in range(3) for step in range(4)]
+    assert values == sorted(values)
+    assert values[0] == 60 and values[-1] < 95

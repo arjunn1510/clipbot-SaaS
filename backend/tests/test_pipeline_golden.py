@@ -23,7 +23,7 @@ from clipbot.config import get_settings
 FIXTURES = Path(__file__).parent / "fixtures"
 GOLDEN = FIXTURES / "pipeline_trace.json"
 
-# Same job-status updates the original code made on the API's jobs dict.
+# Job-status updates sent to the API, in order.
 EXPECTED_PROGRESS = [
     ("download", "processing", 5),
     ("download", "completed", None),
@@ -33,10 +33,13 @@ EXPECTED_PROGRESS = [
     ("transcribe", "completed", None),
     ("rank", "processing", 45),
     ("rank", "completed", None),
-    ("cut", "processing", 60),
-    ("commentary", "processing", 70),
-    ("tts", "processing", 80),
-    ("mix", "processing", 90),
+    # 3 reels x 4 steps, spread over 60-95%
+    *zip(
+        ["cut", "commentary", "tts", "mix"] * 3,
+        ["processing"] * 12,
+        [60, 62, 65, 68, 71, 74, 77, 80, 83, 86, 89, 92],
+        strict=True,
+    ),
     ("cut", "completed", None),
     ("commentary", "completed", None),
     ("tts", "completed", None),

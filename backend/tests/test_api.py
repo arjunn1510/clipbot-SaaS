@@ -95,3 +95,20 @@ def test_schemeless_youtube_url_is_normalised(
     response = client.post("/create-reel", json={"url": " youtube.com/watch?v=abc "})
     assert response.status_code == 200
     assert seen == ["https://youtube.com/watch?v=abc"]
+
+
+def test_download_all_builds_zip_once(client: TestClient, tmp_path: Path) -> None:
+    reels = [tmp_path / "final_reel_1.mp4", tmp_path / "final_reel_2.mp4"]
+    for reel in reels:
+        reel.write_bytes(b"video")
+    api.jobs["done"] = {**api._new_job(), "status": "completed", "files": [str(r) for r in reels]}
+
+    first = client.get("/download-all/done")
+    zip_path = tmp_path / "all_reels.zip"
+    mtime = zip_path.stat().st_mtime_ns
+    second = client.get("/download-all/done")
+
+    assert first.status_code == second.status_code == 200
+    assert first.content == second.content
+    assert zip_path.stat().st_mtime_ns == mtime
+    assert list(tmp_path.glob("*.tmp")) == []

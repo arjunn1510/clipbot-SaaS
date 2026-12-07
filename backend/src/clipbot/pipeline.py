@@ -3,6 +3,7 @@
 import json
 import logging
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -28,8 +29,9 @@ STAGES = (
     "mix",
     "finalize",
 )
-# Stages that run once per reel inside the loop, so they are reported together.
-PER_REEL_STAGES = (("cut", 60), ("commentary", 70), ("tts", 80), ("mix", 90))
+# Steps run once per reel, in this order; together they move progress through this band.
+PER_REEL_STAGES = ("cut", "commentary", "tts", "mix")
+REEL_PROGRESS_BAND = (60, 95)
 
 
 class ProgressCallback(Protocol):
@@ -53,6 +55,13 @@ def clip_window(goal_start: float, goal_end: float, settings: Settings) -> tuple
 def commentary_delay_ms(settings: Settings) -> int:
     """Delay before the AI commentary starts, so it begins just before the goal moment."""
     return int((settings.padding_before_s - settings.commentary_lead_s) * 1000)
+
+
+def reel_step_progress(reel_index: int, reel_count: int, step: int) -> int:
+    """Progress % at the start of `step` (0-3) of reel `reel_index` (0-based) of `reel_count`."""
+    low, high = REEL_PROGRESS_BAND
+    steps_done = reel_index * len(PER_REEL_STAGES) + step
+    return low + (high - low) * steps_done // (reel_count * len(PER_REEL_STAGES))
 
 
 def _write_json(path: Path, data: Any) -> None:
@@ -88,17 +97,23 @@ def _make_reel(
     run_folder: Path,
     used_music: set[Path],
     settings: Settings,
+    report_step: Callable[[int], None],
 ) -> Path:
     rank = goal["rank"]
+    report_step(0)
     start, end = clip_window(goal["start"], goal["end"], settings)
     highlight = cut_highlight(
         video_path, start, end, run_folder / f"highlight_{rank}.mp4", settings
     )
 
+    report_step(1)
     context = extract_context(segments, goal["start"])
     script = generate_commentary(context, goal["event_type"], settings.commentary_mode)
+
+    report_step(2)
     voice = generate_tts(script, run_folder / f"commentary_{rank}.mp3")
 
+    report_step(3)
     music = pick_music(settings.music_dir / settings.commentary_mode, used_music)
     reel = mix_audio(
         highlight,
@@ -149,11 +164,18 @@ def run_pipeline(
         raise ValueError("No goals detected in the video.")
     report("rank", "completed")
 
-    for stage, progress in PER_REEL_STAGES:
-        report(stage, "processing", progress)
     used_music: set[Path] = set()
-    reels = [_make_reel(g, video_path, segments, run_folder, used_music, settings) for g in goals]
-    for stage, _ in PER_REEL_STAGES:
+    reels = []
+    for i, goal in enumerate(goals):
+
+        def report_step(step: int, i: int = i) -> None:
+            pct = reel_step_progress(i, len(goals), step)
+            report(PER_REEL_STAGES[step], "processing", pct)
+
+        reels.append(
+            _make_reel(goal, video_path, segments, run_folder, used_music, settings, report_step)
+        )
+    for stage in PER_REEL_STAGES:
         report(stage, "completed")
 
     report("finalize", "processing", 98)
