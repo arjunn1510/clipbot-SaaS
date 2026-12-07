@@ -51,6 +51,16 @@ def test_failed_job_exposes_error(client: TestClient, monkeypatch: pytest.Monkey
     assert status["error"] == "No goals detected in the video."
 
 
-def test_unknown_job(client: TestClient) -> None:
-    assert client.get("/status/missing").json() == {"error": "Invalid job ID"}
-    assert client.get("/download-reel/missing/0").json() == {"error": "Reels not ready"}
+def test_unknown_job_is_404(client: TestClient) -> None:
+    assert client.get("/status/missing").status_code == 404
+    assert client.get("/download-reel/missing/0").status_code == 404
+    assert client.get("/download-all/missing").status_code == 404
+
+
+def test_unfinished_job_is_409_and_bad_index_404(client: TestClient) -> None:
+    api.jobs["running"] = api._new_job()
+    assert client.get("/download-reel/running/0").status_code == 409
+    assert client.get("/download-all/running").status_code == 409
+
+    api.jobs["done"] = {**api._new_job(), "status": "completed", "files": []}
+    assert client.get("/download-reel/done/0").status_code == 404

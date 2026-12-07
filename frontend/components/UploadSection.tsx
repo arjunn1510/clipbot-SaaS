@@ -34,6 +34,7 @@ export default function UploadSection() {
   const pollStatus = async (id: string) => {
     try {
       const res = await fetch(`${API_URL}/status/${id}`);
+      if (!res.ok) throw new Error(`status ${res.status}`);
       const data = await res.json();
 
       setJobData({

@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from fastapi import BackgroundTasks, FastAPI
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -81,30 +81,38 @@ def create_reel(request: ReelRequest, background_tasks: BackgroundTasks) -> dict
     return {"message": "Reel creation started", "job_id": job_id}
 
 
-@app.get("/status/{job_id}")
-def check_status(job_id: str) -> dict[str, Any]:
+def _get_job(job_id: str) -> dict[str, Any]:
     if job_id not in jobs:
-        return {"error": "Invalid job ID"}
+        raise HTTPException(status_code=404, detail="Job not found")
     return jobs[job_id]
 
 
-@app.get("/download-reel/{job_id}/{index}", response_model=None)
-def download_reel(job_id: str, index: int) -> FileResponse | dict[str, str]:
-    if job_id not in jobs or jobs[job_id]["status"] != "completed":
-        return {"error": "Reels not ready"}
-    files = jobs[job_id]["files"]
+def _completed_files(job_id: str) -> list[str]:
+    job = _get_job(job_id)
+    if job["status"] != "completed":
+        raise HTTPException(status_code=409, detail="Reels not ready")
+    files: list[str] = job["files"]
+    return files
+
+
+@app.get("/status/{job_id}")
+def check_status(job_id: str) -> dict[str, Any]:
+    return _get_job(job_id)
+
+
+@app.get("/download-reel/{job_id}/{index}")
+def download_reel(job_id: str, index: int) -> FileResponse:
+    files = _completed_files(job_id)
     if not 0 <= index < len(files):
-        return {"error": "Invalid reel index"}
+        raise HTTPException(status_code=404, detail="Reel not found")
     return FileResponse(files[index], media_type="video/mp4", filename=f"reel_{index + 1}.mp4")
 
 
-@app.get("/download-all/{job_id}", response_model=None)
-def download_all_reels(job_id: str) -> FileResponse | dict[str, str]:
-    if job_id not in jobs or jobs[job_id]["status"] != "completed":
-        return {"error": "Reels not ready"}
-    files = jobs[job_id]["files"]
+@app.get("/download-all/{job_id}")
+def download_all_reels(job_id: str) -> FileResponse:
+    files = _completed_files(job_id)
     if not files:
-        return {"error": "No reels found"}
+        raise HTTPException(status_code=404, detail="No reels found")
 
     zip_path = Path(files[0]).parent / "all_reels.zip"
     with zipfile.ZipFile(zip_path, "w") as zf:
