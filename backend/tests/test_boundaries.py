@@ -132,3 +132,18 @@ def test_pick_music_uses_every_track_before_repeating(tmp_path: Path) -> None:
 def test_mix_filter_without_delay() -> None:
     assert ",adelay" not in mix_filter(0, 0.18)
     assert "adelay=500|500" in mix_filter(500, 0.18)
+
+
+def test_local_video_is_copied_not_moved(tmp_path: Path) -> None:
+    source = tmp_path / "match.mp4"
+    source.write_bytes(b"video")
+    run_folder = tmp_path / "job"
+    run_folder.mkdir()
+
+    video = pipeline._get_video(run_folder, None, source, pipeline._ignore_progress)
+
+    assert source.read_bytes() == b"video"
+    assert video == run_folder / "video.mp4"
+    assert video.read_bytes() == b"video"
+    # Re-running on the job's own copy must not fail with "same file".
+    assert pipeline._get_video(run_folder, None, video, pipeline._ignore_progress) == video

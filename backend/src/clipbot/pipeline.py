@@ -2,6 +2,7 @@
 
 import json
 import logging
+import shutil
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -73,9 +74,10 @@ def _get_video(
 
     assert local_video_path is not None
     source = Path(local_video_path)
-    if not source.exists():
+    if not source.is_file():
         raise FileNotFoundError(f"Video file not found: {source}")
-    source.rename(video_path)
+    if source.resolve() != video_path.resolve():  # re-running on a job's own video.mp4
+        shutil.copy2(source, video_path)
     return video_path
 
 
