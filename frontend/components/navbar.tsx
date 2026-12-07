@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 
 export default function Navbar() {
     const [scrolled, setScrolled] = useState(false);
@@ -20,7 +21,7 @@ export default function Navbar() {
         >
             <div className="max-w-7xl mx-auto flex justify-between items-center px-6 md:px-10 py-4">
                 {/* Logo */}
-                <a href="/" className="flex items-center gap-2.5 group">
+                <Link href="/" className="flex items-center gap-2.5 group">
                     <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-gradient-to-br from-cyan-400 to-violet-600 shadow-lg shadow-violet-500/30 group-hover:shadow-violet-500/50 transition-shadow duration-300">
                         <span className="text-white font-bold text-sm">⚡</span>
                     </div>
@@ -31,7 +32,7 @@ export default function Navbar() {
                         <span className="gradient-text">Clip</span>
                         <span className="text-white">bot</span>
                     </span>
-                </a>
+                </Link>
 
                 {/* Nav Links */}
                 <div className="hidden md:flex items-center gap-8">
