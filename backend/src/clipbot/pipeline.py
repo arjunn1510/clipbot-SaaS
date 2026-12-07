@@ -5,12 +5,12 @@ import random
 from pathlib import Path
 from typing import Optional
 
-from .downloader import download_video
-from .audio_extractor import extract_audio
-from .transcriber import transcribe_video
-from .selector import rank_segments
+from .download import download_video
+from .audio import extract_audio
+from .transcribe import transcribe_video
+from .scoring import rank_segments
 from .cutter import cut_highlight
-from .commentator import generate_commentary
+from .commentary import generate_commentary
 from .tts import generate_tts
 from .mixer import mix_audio
 
@@ -19,7 +19,7 @@ from .mixer import mix_audio
 # Setup
 # --------------------------------------------------
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ASSETS_ROOT = PROJECT_ROOT / "assets"
 
 logging.basicConfig(

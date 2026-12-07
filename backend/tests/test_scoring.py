@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from engine.engine import extract_context
-from engine.selector import compute_score, rank_segments
+from clipbot.pipeline import extract_context
+from clipbot.scoring import compute_score, rank_segments
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

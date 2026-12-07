@@ -2,7 +2,7 @@ from fastapi import FastAPI, BackgroundTasks
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from engine.engine import run_pipeline
+from .pipeline import run_pipeline
 import uuid
 import zipfile
 from pathlib import Path

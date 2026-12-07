@@ -15,10 +15,10 @@ from typing import Any
 
 import pytest
 
-import engine.commentator
-import engine.downloader
-import engine.engine
-import engine.transcriber
+import clipbot.commentary
+import clipbot.download
+import clipbot.pipeline
+import clipbot.transcribe
 
 FIXTURES = Path(__file__).parent / "fixtures"
 GOLDEN = FIXTURES / "pipeline_trace.json"
@@ -84,13 +84,13 @@ def trace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     monkeypatch.setattr("time.sleep", lambda s: None)
     monkeypatch.setattr("yt_dlp.YoutubeDL", FakeYDL)
     monkeypatch.setattr("edge_tts.Communicate", FakeCommunicate)
-    monkeypatch.setattr(engine.engine, "ASSETS_ROOT", tmp_path)
-    monkeypatch.setattr(engine.downloader, "ASSETS", tmp_path)
-    monkeypatch.setattr(engine.transcriber, "get_model", lambda: FakeWhisper())
+    monkeypatch.setattr(clipbot.pipeline, "ASSETS_ROOT", tmp_path)
+    monkeypatch.setattr(clipbot.download, "ASSETS", tmp_path)
+    monkeypatch.setattr(clipbot.transcribe, "get_model", lambda: FakeWhisper())
     fake_client = SimpleNamespace(models=SimpleNamespace(generate_content=fake_generate))
-    monkeypatch.setattr(engine.commentator, "get_client", lambda: fake_client)
+    monkeypatch.setattr(clipbot.commentary, "get_client", lambda: fake_client)
 
-    outputs = engine.engine.run_pipeline(
+    outputs = clipbot.pipeline.run_pipeline(
         job_id="job1", youtube_url="https://www.youtube.com/watch?v=abc"
     )
     events.append(["outputs", outputs])

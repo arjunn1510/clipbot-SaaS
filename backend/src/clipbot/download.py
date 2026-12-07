@@ -1,7 +1,7 @@
 from pathlib import Path
 import yt_dlp
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ASSETS = PROJECT_ROOT / "assets"
 ASSETS.mkdir(exist_ok=True)
 
