@@ -9,16 +9,35 @@ dependencies = [
     "fastapi>=0.133.0",
     "google-genai>=1.62.0",
     "openai-whisper>=20250625",
-    "python-dotenv>=1.2.1",
+    "pydantic-settings>=2.16.4",
     "uvicorn>=0.41.0",
     "yt-dlp>=2026.2.4",
 ]
 
+[project.scripts]
+clipbot = "clipbot.cli:main"
+
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pytest>=9.2.0",
+    "ruff>=0.17.6",
 ]
 
 [build-system]
 requires = ["uv_build>=0.9,<0.14"]
 build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify, print statements
+select = ["E", "F", "I", "B", "UP", "SIM", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/clipbot/cli.py" = ["T201"]  # printing result paths is the CLI's output
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

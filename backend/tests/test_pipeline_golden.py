@@ -16,12 +16,34 @@ from typing import Any
 import pytest
 
 import clipbot.commentary
-import clipbot.download
 import clipbot.pipeline
 import clipbot.transcribe
+from clipbot.config import get_settings
 
 FIXTURES = Path(__file__).parent / "fixtures"
 GOLDEN = FIXTURES / "pipeline_trace.json"
+
+# Same job-status updates the original code made on the API's jobs dict.
+EXPECTED_PROGRESS = [
+    ("download", "processing", 5),
+    ("download", "completed", None),
+    ("extract_audio", "processing", 15),
+    ("extract_audio", "completed", None),
+    ("transcribe", "processing", 30),
+    ("transcribe", "completed", None),
+    ("rank", "processing", 45),
+    ("rank", "completed", None),
+    ("cut", "processing", 60),
+    ("commentary", "processing", 70),
+    ("tts", "processing", 80),
+    ("mix", "processing", 90),
+    ("cut", "completed", None),
+    ("commentary", "completed", None),
+    ("tts", "completed", None),
+    ("mix", "completed", None),
+    ("finalize", "processing", 98),
+    ("finalize", "completed", None),
+]
 
 
 def _norm(value: Any, root: Path) -> Any:
@@ -84,16 +106,23 @@ def trace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     monkeypatch.setattr("time.sleep", lambda s: None)
     monkeypatch.setattr("yt_dlp.YoutubeDL", FakeYDL)
     monkeypatch.setattr("edge_tts.Communicate", FakeCommunicate)
-    monkeypatch.setattr(clipbot.pipeline, "ASSETS_ROOT", tmp_path)
-    monkeypatch.setattr(clipbot.download, "ASSETS", tmp_path)
+    monkeypatch.setenv("OUTPUT_DIR", str(tmp_path))
+    monkeypatch.setenv("MUSIC_DIR", str(tmp_path / "music"))
+    get_settings.cache_clear()
     monkeypatch.setattr(clipbot.transcribe, "get_model", lambda: FakeWhisper())
     fake_client = SimpleNamespace(models=SimpleNamespace(generate_content=fake_generate))
     monkeypatch.setattr(clipbot.commentary, "get_client", lambda: fake_client)
 
+    def on_progress(stage: str, status: str, progress: int | None = None) -> None:
+        progress_calls.append((stage, status, progress))
+
+    progress_calls: list[tuple[str, str, int | None]] = []
     outputs = clipbot.pipeline.run_pipeline(
-        job_id="job1", youtube_url="https://www.youtube.com/watch?v=abc"
+        job_id="job1", youtube_url="https://www.youtube.com/watch?v=abc", on_progress=on_progress
     )
+    get_settings.cache_clear()
     events.append(["outputs", outputs])
+    assert progress_calls == EXPECTED_PROGRESS
     return _norm(events, tmp_path)
 
 

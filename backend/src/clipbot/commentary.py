@@ -1,35 +1,16 @@
-import os
+"""Commentary script generation with Google Gemini."""
+
 import logging
-from dotenv import load_dotenv
+from functools import cache
+
 from google import genai
+from google.genai import types
 
+from .config import CommentaryMode, get_settings
 
-# --------------------------------------------------
-# Gemini Client (Load Once)
-# --------------------------------------------------
+logger = logging.getLogger(__name__)
 
-_client = None
-
-def get_client():
-    global _client
-    if _client is None:
-        load_dotenv()
-        api_key = os.getenv("GOOGLE_API_KEY")
-
-        if not api_key:
-            raise ValueError("GOOGLE_API_KEY not found in environment.")
-
-        _client = genai.Client(api_key=api_key)
-
-    return _client
-
-
-# --------------------------------------------------
-# Commentary Modes
-# --------------------------------------------------
-
-COMMENTARY_MODES = {
-
+COMMENTARY_MODES: dict[CommentaryMode, str] = {
     "hype": """
 You are a high-energy football YouTube commentator.
 
@@ -46,7 +27,6 @@ IMPORTANT:
 - Keep it under 20 seconds.
 - Make it energetic but smooth when spoken aloud.
 """,
-
     "tactical": """
 You are a tactical football analyst.
 
@@ -59,7 +39,6 @@ IMPORTANT:
 - Keep it under 25 seconds.
 - Sound clear and professional.
 """,
-
     "dramatic": """
 You are a cinematic sports storyteller.
 
@@ -71,31 +50,26 @@ IMPORTANT:
 - Optimize for text-to-speech.
 - Keep it under 25 seconds.
 - Make it feel dramatic but natural when spoken.
-"""
+""",
 }
 
 
-# --------------------------------------------------
-# Generate Commentary
-# --------------------------------------------------
+@cache
+def get_client() -> genai.Client:
+    """Create the Gemini client once per process."""
+    settings = get_settings()
+    if settings.google_api_key is None:
+        raise RuntimeError("GOOGLE_API_KEY is not set. Add it to backend/.env (see .env.example).")
+    return genai.Client(
+        api_key=settings.google_api_key.get_secret_value(),
+        http_options=types.HttpOptions(timeout=settings.gemini_timeout_s * 1000),
+    )
 
-def generate_commentary(
-    context_text: str,
-    event_type: str = "goal",
-    mode: str = "hype"
-) -> str:
-    """
-    Generates AI commentary for a given event.
-    Returns commentary text.
-    """
 
-    try:
-        client = get_client()
-
-        system_prompt = COMMENTARY_MODES.get(mode, COMMENTARY_MODES["hype"])
-
-        prompt = f"""
-{system_prompt}
+def build_prompt(context_text: str, event_type: str, mode: CommentaryMode) -> str:
+    """Build the full prompt: persona for the mode, event type and transcript context."""
+    return f"""
+{COMMENTARY_MODES[mode]}
 
 Event Type: {event_type.upper()}
 
@@ -108,20 +82,16 @@ No explanation.
 No formatting symbols.
 """
 
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt
-        )
 
-        commentary_script = response.text.strip()
-
-        # Clean accidental markdown
-        commentary_script = commentary_script.replace("```", "").strip()
-
-        logging.info("🎙 Commentary generated successfully")
-
-        return commentary_script
-
-    except Exception as e:
-        logging.error(f"Commentary generation failed: {e}")
-        raise
+def generate_commentary(context_text: str, event_type: str, mode: CommentaryMode) -> str:
+    """Ask Gemini for a spoken commentary script about one event."""
+    response = get_client().models.generate_content(
+        model=get_settings().gemini_model,
+        contents=build_prompt(context_text, event_type, mode),
+    )
+    if not response.text:
+        raise RuntimeError("Gemini returned an empty response (possibly blocked by safety filters)")
+    # The model sometimes wraps the script in a markdown code fence despite the instructions.
+    script = response.text.strip().replace("```", "").strip()
+    logger.info("Commentary generated (%d chars)", len(script))
+    return script

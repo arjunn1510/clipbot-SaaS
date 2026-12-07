@@ -1,55 +1,33 @@
-import whisper
-import json
+"""Speech-to-text with OpenAI Whisper."""
+
 import logging
+from functools import cache
 from pathlib import Path
+from typing import Any
+
+from .config import get_settings
+from .scoring import Segment
+
+logger = logging.getLogger(__name__)
 
 
-# --------------------------------------------------
-# Load Whisper Model (Load Once)
-# --------------------------------------------------
+@cache
+def get_model() -> Any:  # whisper ships no type stubs
+    """Load the Whisper model once per process; loading takes seconds and hundreds of MB."""
+    import whisper  # imported lazily so the API and tests start without loading torch
 
-_model = None
-
-def get_model():
-    global _model
-    if _model is None:
-        logging.info("🔄 Loading Whisper model...")
-        _model = whisper.load_model("base")
-    return _model
+    name = get_settings().whisper_model
+    logger.info("Loading Whisper model '%s'", name)
+    return whisper.load_model(name)
 
 
-# --------------------------------------------------
-# Transcription Function
-# --------------------------------------------------
-
-def transcribe_video(audio_path: Path, output_path: Path) -> Path:
-    """
-    Transcribes given audio file and saves segments.json.
-    Returns path to segments.json.
-    """
-
-    try:
-        model = get_model()
-
-        logging.info("🎙 Transcribing audio...")
-        result = model.transcribe(str(audio_path))
-
-        segments = []
-
-        for segment in result["segments"]:
-            segments.append({
-                "start": round(segment["start"], 2),
-                "end": round(segment["end"], 2),
-                "text": segment["text"].strip()
-            })
-
-        with open(output_path, "w", encoding="utf-8") as f:
-            json.dump(segments, f, indent=2)
-
-        logging.info("✅ Transcription complete")
-
-        return output_path
-
-    except Exception as e:
-        logging.error(f"Transcription failed: {e}")
-        raise
+def transcribe(audio_path: Path) -> list[Segment]:
+    """Transcribe an audio file into timestamped text segments."""
+    logger.info("Transcribing %s", audio_path.name)
+    result = get_model().transcribe(str(audio_path))
+    segments: list[Segment] = [
+        {"start": round(s["start"], 2), "end": round(s["end"], 2), "text": s["text"].strip()}
+        for s in result["segments"]
+    ]
+    logger.info("Transcription complete: %d segments", len(segments))
+    return segments

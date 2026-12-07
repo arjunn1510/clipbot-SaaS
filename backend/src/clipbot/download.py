@@ -1,32 +1,27 @@
+"""Video download via yt-dlp."""
+
+import logging
 from pathlib import Path
+
 import yt_dlp
+from yt_dlp.utils import DownloadError
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-ASSETS = PROJECT_ROOT / "assets"
-ASSETS.mkdir(exist_ok=True)
+logger = logging.getLogger(__name__)
 
 
-def download_video(url: str, job_id: str) -> Path:
-    """
-    Downloads YouTube video into a job-specific folder.
-    Returns the saved file path.
-    """
-
-    # Create job-specific folder
-    job_folder = ASSETS / job_id
-    job_folder.mkdir(parents=True, exist_ok=True)
-
-    output_path = job_folder / "video.mp4"
-
-    ydl_opts = {
+def download_video(url: str, output_path: Path) -> Path:
+    """Download a single video (no playlists) as MP4 to output_path."""
+    options = {
         "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/mp4",
         "merge_output_format": "mp4",
         "outtmpl": str(output_path),
         "quiet": True,
         "noplaylist": True,
     }
-
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        ydl.download([url])
-
+    try:
+        with yt_dlp.YoutubeDL(options) as ydl:  # type: ignore[arg-type]  # yt-dlp's TypedDict is private
+            ydl.download([url])
+    except DownloadError as e:
+        raise RuntimeError(f"Could not download video from {url}") from e
+    logger.info("Downloaded %s", output_path.name)
     return output_path

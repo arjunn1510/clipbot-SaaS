@@ -1,38 +1,24 @@
-import subprocess
+"""Audio extraction for transcription."""
+
 import logging
 from pathlib import Path
 
+from .ffmpeg import run_ffmpeg
 
-FFMPEG_PATH = "ffmpeg"
+logger = logging.getLogger(__name__)
 
 
 def extract_audio(video_path: Path, output_path: Path) -> Path:
-    """
-    Extracts audio from video and saves as WAV for Whisper.
-    Returns audio file path.
-    """
-
-    try:
-        if output_path.exists():
-            output_path.unlink()
-
-        command = [
-            FFMPEG_PATH,
-            "-y",
+    """Write the video's audio track as 16 kHz mono 16-bit WAV, the input format Whisper expects."""
+    run_ffmpeg(
+        [
             "-i", str(video_path),
             "-vn",
             "-acodec", "pcm_s16le",
             "-ar", "16000",
             "-ac", "1",
-            str(output_path)
+            str(output_path),
         ]
-
-        subprocess.run(command, check=True)
-
-        logging.info(f"🔊 Audio extracted: {output_path.name}")
-
-        return output_path
-
-    except subprocess.CalledProcessError as e:
-        logging.error(f"Audio extraction failed: {e}")
-        raise
+    )  # fmt: skip
+    logger.info("Audio extracted: %s", output_path.name)
+    return output_path
