@@ -64,3 +64,34 @@ def test_unfinished_job_is_409_and_bad_index_404(client: TestClient) -> None:
 
     api.jobs["done"] = {**api._new_job(), "status": "completed", "files": []}
     assert client.get("/download-reel/done/0").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/video.mp4",
+        "file:///etc/passwd",
+        "https://youtube.com.evil.com/watch?v=x",
+        "http://169.254.169.254/latest/meta-data",
+        "",
+    ],
+)
+def test_non_youtube_urls_rejected(client: TestClient, url: str) -> None:
+    response = client.post("/create-reel", json={"url": url})
+    assert response.status_code == 422
+    assert api.jobs == {}
+
+
+def test_schemeless_youtube_url_is_normalised(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str] = []
+
+    def fake_pipeline(job_id: str, youtube_url: str, on_progress: Any) -> list[Path]:
+        seen.append(youtube_url)
+        return []
+
+    monkeypatch.setattr(api, "run_pipeline", fake_pipeline)
+    response = client.post("/create-reel", json={"url": " youtube.com/watch?v=abc "})
+    assert response.status_code == 200
+    assert seen == ["https://youtube.com/watch?v=abc"]

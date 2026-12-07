@@ -5,11 +5,12 @@ import uuid
 import zipfile
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 from .config import get_settings
 from .logging_setup import setup_logging
@@ -31,8 +32,23 @@ app.add_middleware(
 jobs: dict[str, dict[str, Any]] = {}
 
 
+# yt-dlp supports ~1800 sites; the API only needs YouTube, so everything else is refused.
+ALLOWED_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
+
+
 class ReelRequest(BaseModel):
-    url: str
+    url: str = Field(max_length=2048)
+
+    @field_validator("url")
+    @classmethod
+    def _youtube_only(cls, value: str) -> str:
+        value = value.strip()
+        if "://" not in value:  # the frontend accepts "youtube.com/watch?v=..." without a scheme
+            value = f"https://{value}"
+        parts = urlsplit(value)
+        if parts.scheme not in ("http", "https") or (parts.hostname or "") not in ALLOWED_HOSTS:
+            raise ValueError("Only YouTube URLs are supported")
+        return value
 
 
 def _new_job() -> dict[str, Any]:
